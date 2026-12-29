@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>FireGuard AI</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<section id="login" class="login" hidden>
+  <form id="login-form">
+    <h1 data-i18n="login.title"></h1>
+    <label><span data-i18n="login.password"></span>
+      <input id="password" type="password" autocomplete="current-password" required></label>
+    <p class="hint" data-i18n="login.hint"></p>
+    <button class="primary" data-i18n="login.button"></button>
+    <p id="login-error" class="error" role="alert"></p>
+    <button type="button" class="quiet" data-action="language" data-i18n="language.other"></button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <strong class="brand">FireGuard AI</strong>
+    <nav id="tabs">
+      <button data-tab="live" data-i18n="nav.live"></button>
+      <button data-tab="events" data-i18n="nav.events"></button>
+      <button data-tab="agent" data-i18n="nav.agent"></button>
+      <button data-tab="settings" data-i18n="nav.settings"></button>
+    </nav>
+    <div class="tools">
+      <button class="quiet" data-action="language" data-i18n="language.other"></button>
+      <button class="quiet" data-action="logout" data-i18n="logout"></button>
+    </div>
+  </header>
+
+  <div id="alerts" role="alert"></div>
+  <div id="connection" class="notice" role="alert" hidden data-i18n="connection.lost"></div>
+  <div id="sound" class="notice" hidden>
+    <span data-i18n="sound.warning"></span>
+    <button class="primary" data-action="sound" data-i18n="sound.enable"></button>
+  </div>
+  <div id="telegram-trouble" class="notice" hidden></div>
+  <div id="agent-trouble" class="notice" hidden>
+    <span data-i18n="agent.status.offline"></span>
+    <button data-action="retry-agent" data-i18n="model.reload"></button>
+  </div>
+  <div id="model" class="notice" hidden>
+    <span data-i18n="model.missing"></span>
+    <button data-action="reload-model" data-i18n="model.reload"></button>
+  </div>
+  <p id="message" role="status"></p>
+
+  <main>
+    <section id="tab-live">
+      <p id="watched" class="hint"></p>
+      <div id="cameras" class="cameras"></div>
+      <div id="no-cameras" class="empty" hidden>
+        <p data-i18n="live.empty"></p>
+        <button class="primary" data-action="first-camera" data-i18n="live.add"></button>
+      </div>
+    </section>
+
+    <section id="tab-events" hidden>
+      <label class="filter"><span data-i18n="events.filter"></span>
+        <select id="event-camera"></select></label>
+      <ol id="events" class="events"></ol>
+      <p id="no-events" class="empty" hidden data-i18n="events.empty"></p>
+      <button id="more-events" hidden data-i18n="events.more"></button>
+    </section>
+
+    <section id="tab-agent" hidden>
+      <p id="agent-status"></p>
+      <div class="agent">
+        <div>
+          <h2 data-i18n="agent.chat"></h2>
+          <div id="chat" class="chat" role="log"></div>
+          <form id="chat-form">
+            <label><span data-i18n="agent.message"></span><input id="chat-text" maxlength="1000" autocomplete="off" required></label>
+            <p class="hint" data-i18n="agent.chat_hint"></p>
+            <button class="primary" data-i18n="agent.send"></button>
+          </form>
+        </div>
+        <div>
+          <h2 data-i18n="agent.log"></h2>
+          <ol id="steps" class="steps"></ol>
+        </div>
+      </div>
+      <p id="agent-usage" class="hint"></p>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <h2 data-i18n="settings.cameras"></h2>
+      <div id="camera-list" class="rows"></div>
+      <button data-action="add-camera" data-i18n="camera.add"></button>
+
+      <h2 data-i18n="settings.telegram"></h2>
+      <p id="telegram-status"></p>
+      <div id="telegram-setup">
+        <p class="hint" data-i18n="telegram.help"></p>
+        <div id="contacts" class="rows"></div>
+        <p id="no-contacts" class="danger" data-i18n="telegram.none"></p>
+        <p id="telegram-how" class="hint"></p>
+        <div id="strangers"></div>
+        <button data-action="test-telegram" data-i18n="telegram.send_test"></button>
+        <div id="test-result" role="status"></div>
+      </div>
+
+      <h2 data-i18n="agent.proposals"></h2>
+      <div id="proposals" class="rows"></div>
+      <p id="no-proposals" class="hint" data-i18n="agent.no_proposals"></p>
+
+      <h2 data-i18n="settings.general"></h2>
+      <form id="general-form">
+        <label class="inline"><input id="local-sound" type="checkbox"> <span data-i18n="settings.local_sound"></span></label>
+        <label class="inline"><input id="agent-enabled" type="checkbox"> <span data-i18n="agent.enabled"></span></label>
+        <p class="hint" data-i18n="agent.privacy"></p>
+        <label class="inline"><span data-i18n="settings.retention"></span>
+          <input id="retention" type="number" min="1" max="365" required> <span data-i18n="settings.days"></span></label>
+        <button data-i18n="save"></button>
+      </form>
+
+      <h2 data-i18n="settings.thresholds"></h2>
+      <p class="hint" data-i18n="settings.thresholds_help"></p>
+      <form id="engine-form">
+        <div id="engine-fields"></div>
+        <button data-i18n="save"></button>
+        <button type="button" class="quiet" data-action="reset-engine" data-i18n="settings.reset"></button>
+      </form>
+    </section>
+  </main>
+
+  <footer data-i18n="safety"></footer>
+</div>
+
+<dialog id="camera-dialog">
+  <form id="camera-form">
+    <h2 id="camera-title"></h2>
+    <label><span data-i18n="camera.name"></span><input name="name" maxlength="100" required></label>
+    <label><span data-i18n="camera.location"></span><input name="location" maxlength="100"></label>
+    <label><span data-i18n="camera.source"></span><input name="source" maxlength="500" autocomplete="off" spellcheck="false" required></label>
+    <p class="hint" data-i18n="camera.source_hint"></p>
+    <p id="camera-secret" class="hint" data-i18n="camera.source_secret"></p>
+    <label class="inline"><input name="enabled" type="checkbox"> <span data-i18n="camera.enabled"></span></label>
+    <p class="error" role="alert"></p>
+    <div class="buttons">
+      <button class="primary" data-i18n="save"></button>
+      <button type="button" class="quiet" data-action="close" data-i18n="cancel"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="zones-dialog">
+  <form id="zones-form">
+    <h2 id="zones-title"></h2>
+    <p data-i18n="zones.help"></p>
+    <div id="zones-picture" class="picture draw"><img alt=""></div>
+    <p class="danger" data-i18n="zones.notice"></p>
+    <div id="zones-list" class="buttons"></div>
+    <p class="error" role="alert"></p>
+    <div class="buttons">
+      <button class="primary" data-i18n="save"></button>
+      <button type="button" class="quiet" data-action="close" data-i18n="cancel"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pictures-dialog">
+  <h2 data-i18n="events.pictures"></h2>
+  <div id="report" hidden><h3 data-i18n="agent.report"></h3><pre id="report-text"></pre></div>
+  <div id="pictures"></div>
+  <button data-action="close" data-i18n="close"></button>
+</dialog>
+
+</body>
+</html>

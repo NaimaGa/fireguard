@@ -1,0 +1,16 @@
+# Installs PyTorch and OpenCV too. AGPL-3.0, see README.md.
+ultralytics>=8.4.264,<8.5
+
+# Web server
+fastapi>=0.169
+uvicorn[standard]>=0.55
+python-dotenv>=1.2
+
+# The AI agent
+anthropic>=2.25,<3
+
+# Telegram, and the tests
+httpx>=0.29
+
+# Tests
+pytest>=8

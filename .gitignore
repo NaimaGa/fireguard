@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+models/
+runs/
+evaluation.json
+*_fireguard.mp4
+videos/
+data/
+agent_scenarios.json
