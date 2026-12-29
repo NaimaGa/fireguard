@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: fireguard-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: FIREGUARD_PASSWORD      # at least 12 characters
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: FIREGUARD_DEMO_CONTACTS # Naima=chat id
+        sync: false

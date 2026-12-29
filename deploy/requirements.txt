@@ -1,0 +1,8 @@
+# The online demo: without PyTorch, so that it fits in 512 MB.
+fastapi>=0.169
+uvicorn[standard]>=0.55
+python-dotenv>=1.2
+anthropic>=2.25,<3
+httpx>=0.29
+numpy
+opencv-python-headless

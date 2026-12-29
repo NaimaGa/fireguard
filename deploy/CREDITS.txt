@@ -1,0 +1,6 @@
+town_hall_fire.mp4: roof fire filmed from a drone. Author: WOOlooMOOloo. License: CC BY-SA 3.0.
+https://commons.wikimedia.org/wiki/File:20191114_-_incendie_Mairie_Annecy.webm
+Changes: the first 80 seconds, 4 pictures per second, 640 pixels wide, no sound.
+
+fire_smoke.onnx: rabahdev/fire-smoke-yolov8n, exported with Ultralytics at 320 pixels. License: AGPL-3.0.
+https://huggingface.co/rabahdev/fire-smoke-yolov8n

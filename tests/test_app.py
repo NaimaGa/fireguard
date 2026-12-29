@@ -10,12 +10,14 @@ from concurrent.futures import CancelledError
 from pathlib import Path
 
 import numpy as np
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.agent.tools import definitions
-from app.camera import Camera
+from app.camera import Camera, Health
 from app.config import Config, ConfigError, create_env_file, load_config
 from app.db import Database
 from app.detector import ModelNotReady
@@ -517,3 +519,25 @@ def test_computer_sound_works_without_the_database_and_can_be_turned_off(client,
     assert wait_for(lambda: service.wanted_sound() == Sound.SIREN, 10)
     client.put("/api/settings", json={"local_sound": False})
     assert service.wanted_sound() == Sound.NONE
+
+
+def test_demo_video_plays_for_a_visitor_and_then_switches_itself_off(client):
+    from app.replay import Replay
+    from tests.test_camera import wait_for
+    service = client.site.service
+    camera = client.post("/api/cameras", json={"name": "Demo", "source": "0", "enabled": False}).json()["id"]
+    replay = Replay(service, camera)
+    assert not service.monitor.watches(camera)
+    replay.play()
+    client.site.pixel["0"] = 255
+    assert wait_for(lambda: service.monitor.engine(camera).level.name == "ALARM", 12)
+    replay._finish_if_ended()
+    assert service.monitor.watches(camera)            # still playing
+    real = service.monitor.status
+    service.monitor.status = lambda i: SimpleNamespace(health=Health.OFFLINE, health_reason="video ended")
+    replay._finish_if_ended()
+    service.monitor.status = real
+    event = service.db.events()[0]
+    assert not service.monitor.watches(camera) and event["acknowledged_by"] == "demo" and event["ended_at"]
+    replay.play()                                     # the next visitor sees it from the start
+    assert service.monitor.watches(camera)

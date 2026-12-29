@@ -31,7 +31,7 @@ async function showApp() {
   stopReplay();
   $("landing").hidden = $("login").hidden = $("boot").hidden = true;
   $("app").hidden = false;
-  settings = await call("GET", "/settings").catch(() => null);
+  settings = await call("GET", "/settings?opened=1").catch(() => null);
   showSite();
   if (settings && settings.language !== language) setLanguage(settings.language);
   if (isShown("agent")) loadAgent().catch(() => {});
