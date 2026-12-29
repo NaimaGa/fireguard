@@ -148,6 +148,7 @@ def test_alarm_goes_to_everyone_with_picture_and_exact_text(client, telegram):
     client.site.pixel["0"] = 255
     assert wait_for(lambda: state(client)["level"] == "ALARM", 10)
     assert wait_for(lambda: any("DAB!" in w for w in telegram.words(ALI)), 5)
+    assert wait_for(lambda: len(telegram.words(NAIMA)) == 2, 5)         # each contact has a separate queue
     assert [w[:4] for w in telegram.words(NAIMA)] == ["Dign", "DAB!"]   # early warning, then alarm
     assert len(telegram.words(ALI)) == 1                               # the warning was not for Ali
     method, fields, photo = telegram.messages(ALI)[0]

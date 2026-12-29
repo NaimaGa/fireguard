@@ -1,10 +1,12 @@
 """Detector, video reading and evaluation. Real fire/smoke weights are not needed."""
 
+import threading
+from types import SimpleNamespace
 import cv2
 import numpy as np
 import pytest
 
-from app.detector import FireSmokeDetector, ModelNotReady, map_classes
+from app.detector import FireSmokeDetector, ModelNotReady, map_classes, without_people
 from app.engine import Box, Detection, Level
 from app.video import draw, read_video
 from scripts.evaluate import evaluate_video, summarize
@@ -163,3 +165,51 @@ def test_status_bar_only_with_a_time():
     frame = np.zeros((120, 160, 3), dtype=np.uint8)
     assert not draw(frame, [], Level.ALARM).any()
     assert draw(frame, [], Level.ALARM, 1.0).any()
+
+
+def test_smoke_that_is_a_person_does_not_count_but_fire_always_does():
+    person = [Box(0.15, 0.14, 0.97, 0.98)]
+    hair = Detection("smoke", 0.88, Box(0.11, 0.03, 0.95, 0.97))
+    behind = Detection("smoke", 0.50, Box(0.0, 0.0, 1.0, 0.5))      # most of it is not a person
+    burning = Detection("fire", 0.50, Box(0.3, 0.3, 0.5, 0.6))
+    assert without_people([hair, behind, burning], person) == [behind, burning]
+    assert without_people([hair, behind, burning], []) == [hair, behind, burning]
+    # two people next to each other count together
+    assert without_people([hair], [Box(0.0, 0.0, 0.5, 1.0), Box(0.5, 0.0, 1.0, 1.0)]) == []
+
+
+def test_smoke_counts_when_people_cannot_be_looked_for():
+    class Boxes:
+        def __init__(self, cls, conf, box):
+            self.cls, self.conf, self.xyxyn = (np.array(v) for v in ([cls], [conf], [box]))
+
+    class Model:
+        def predict(self, *_args, **_kwargs):
+            return [type("Result", (), {"boxes": Boxes(0, 0.9, [0.1, 0.1, 0.9, 0.9])})]
+
+    class Broken:
+        def predict(self, *_args, **_kwargs):
+            raise RuntimeError("broken")
+
+    detector = FireSmokeDetector.__new__(FireSmokeDetector)
+    detector._model, detector._lock, detector.classes = Model(), threading.Lock(), {0: "smoke"}
+    detector.min_confidence, detector.image_size = 0.25, 640
+    for people, expected in ((None, 1), (Broken(), 1), (Model(), 0)):
+        detector._people = people
+        assert len(detector.detect(np.full((40, 40, 3), 160, dtype=np.uint8))) == expected
+
+
+def test_no_smoke_in_a_picture_that_is_too_dark_but_a_flame_counts():
+    class Model:
+        def predict(self, *_args, **_kwargs):
+            values = SimpleNamespace(cls=np.array([0, 1]), conf=np.array([0.9, 0.9]),
+                                     xyxyn=np.array([[0.0, 0.0, 1.0, 0.9], [0.4, 0.4, 0.5, 0.5]]))
+            return [SimpleNamespace(boxes=values)]
+
+    detector = FireSmokeDetector.__new__(FireSmokeDetector)
+    detector._model, detector._lock, detector._people = Model(), threading.Lock(), None
+    detector.classes, detector.min_confidence, detector.image_size = {0: "smoke", 1: "fire"}, 0.25, 640
+    dark = np.full((120, 160, 3), 20, dtype=np.uint8)
+    assert [d.label for d in detector.detect(dark)] == ["fire"]
+    dark[50:70, 60:80] = 255  # the light of a flame: smoke can be seen again
+    assert [d.label for d in detector.detect(dark)] == ["smoke", "fire"]

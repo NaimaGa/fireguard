@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import json
 import logging
 import secrets
 import time
@@ -145,6 +146,7 @@ class SettingsChange(Body):
     retention_days: Optional[int] = Field(default=None, ge=1, le=365)
     agent_enabled: Optional[bool] = None
     local_sound: Optional[bool] = None
+    site_name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]] = None
 
 
 # --------------------------------------------------------------------- app
@@ -248,7 +250,10 @@ def create_app(service: Service, config: Config) -> FastAPI:
         image = service.live_image(camera_id, after, boxes)
         if image is None:
             return Response(status_code=204)
-        return Response(image[1], media_type="image/jpeg", headers={"X-Frame": str(image[0])})
+        headers = {"X-Frame": str(image[0])}
+        if not boxes:  # the page draws them, so that they stay sharp at every size
+            headers["X-Detections"] = json.dumps(service.detections(camera_id))
+        return Response(image[1], media_type="image/jpeg", headers=headers)
 
     @app.websocket("/ws")
     async def live_status(socket: WebSocket):
@@ -320,8 +325,8 @@ def create_app(service: Service, config: Config) -> FastAPI:
 
     @api.get("/events")
     def events(camera_id: Optional[int] = None, before_id: Optional[int] = None,
-               limit: Annotated[int, Query(ge=1, le=200)] = 50):
-        return service.db.events(camera_id, before_id, limit)
+               limit: Annotated[int, Query(ge=1, le=200)] = 50, fire_only: bool = False):
+        return service.db.events(camera_id, before_id, limit, fire_only)
 
     @api.get("/events/{event_id}")
     def event(event_id: int):

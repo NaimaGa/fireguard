@@ -20,11 +20,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.detector import DEFAULT_WEIGHTS, FireSmokeDetector, ModelNotReady
+from app.detector import DEFAULT_PEOPLE_WEIGHTS, DEFAULT_WEIGHTS, FireSmokeDetector, ModelNotReady
 
 REPO = "rabahdev/fire-smoke-yolov8n"
 FILE = "best.pt"
 EXPECTED_LICENSE = "agpl-3.0"
+# Recognises people, so that dark hair or clothes do not count as smoke. Ultralytics, AGPL-3.0.
+PEOPLE_URL = "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-pose.pt"
+PEOPLE_SHA256 = "234314cd8baf62616791aceb9ea6ad5c19f26cf6c0d8f3a1bfce1e23b186cfb3"
 
 SAFE_PREFIXES = ("ultralytics.nn.", "torch.nn.modules.")
 SAFE_NAMES = {
@@ -63,6 +66,21 @@ def unexpected_contents(path: Path) -> list[str]:
     )
 
 
+def get_people_weights() -> None:
+    """Optional: without it the system works, with more false alarms."""
+    try:
+        with urllib.request.urlopen(PEOPLE_URL, timeout=60) as reply:
+            data = reply.read()
+    except OSError as error:
+        print(f"Could not get the model that recognises people: {error}", file=sys.stderr)
+        return
+    if hashlib.sha256(data).hexdigest() != PEOPLE_SHA256:
+        print("The model that recognises people is not the expected file. It is not used.", file=sys.stderr)
+        return
+    DEFAULT_PEOPLE_WEIGHTS.write_bytes(data)
+    print(f"Ready: {DEFAULT_PEOPLE_WEIGHTS}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--file", type=Path, help="use this local .pt file instead of downloading")
@@ -98,6 +116,7 @@ def main() -> int:
         DEFAULT_WEIGHTS.parent.mkdir(exist_ok=True)
         shutil.copyfile(path, DEFAULT_WEIGHTS)
     print(f"Ready: {DEFAULT_WEIGHTS}")
+    get_people_weights()
     return 0
 
 

@@ -252,6 +252,46 @@ def test_wrong_arguments_give_clear_errors(client):
         tool(client, "get_snapshot", ["camera_id"])
 
 
+def test_every_tool_works_with_valid_arguments_and_refuses_wrong_ones(client, telegram):
+    """All 12 tools, called for real. What they return is compared with the records, so nothing can be made up."""
+    service, memory = client.site.service, client.site.service.agent.memory
+    camera_id = burn(client, "WARNING", **ONLY_WARNING)
+    event = state(client)["event_id"]
+    run = lambda name, **arguments: tool(client, name, arguments)  # noqa: E731
+    tried = {}
+
+    def check(name, wrong, **right):
+        with pytest.raises(ToolError):
+            run(name, **wrong)
+        tried[name] = run(name, **right)
+        return tried[name]
+
+    snapshot = check("get_snapshot", {"camera_id": 99}, camera_id=camera_id)
+    assert snapshot.images[0][:2] == b"\xff\xd8" and json.loads(snapshot.text)["level"] == "WARNING"
+    assert len(check("get_recent_frames", {"camera_id": camera_id, "seconds": 0}, camera_id=camera_id, seconds=30).images) >= 1
+    periods = json.loads(check("get_detections", {"camera_id": camera_id}, camera_id=camera_id, seconds=20).text)["periods"]
+    assert periods[-1]["fire"]["best_confidence"] == max(d["confidence"] for d in state(client)["detections"])
+    assert json.loads(check("get_camera_status", {"camera_id": 1}).text)["cameras"][0]["open_event_id"] == event
+    check("save_note", {"camera_id": camera_id, "note": ""}, camera_id=camera_id, note="Uumi subaxdii")
+    history = json.loads(check("get_event_history", {"camera_id": None}, camera_id=camera_id).text)
+    assert history["events"][0]["event_id"] == event and history["notes"][0]["note"] == "Uumi subaxdii"
+    before = len(telegram.calls)
+    check("send_update", {"event_id": event, "message": " "}, event_id=event, message="Qiiq ayaa muuqda.")
+    check("ask_human", {"event_id": 999, "question": "Ma aragtaa?"}, event_id=event, question="Ma qof baa wax karinaya?")
+    assert wait_for(lambda: len(telegram.calls) >= before + 2)
+    check("schedule_recheck", {"event_id": event, "seconds": 601}, event_id=event, seconds=600)
+    assert event in service.agent._rechecks
+    check("propose_setting", {"camera_id": camera_id, "change": {}, "reason": "x"}, camera_id=camera_id, reason="Uumi",
+          change={"setting": "smoke_confidence", "value": 0.5})
+    assert memory.proposals()[0]["change"]["value"] == 0.5
+    assert client.get("/api/settings").json()["engine"]["smoke_confidence"] != 0.5  # only proposed
+    check("write_report", {"event_id": event, "summary": 3}, event_id=event, summary="Olol yar.")
+    assert "Olol yar." in client.get(f"/api/events/{event}").json()["report"]
+    check("raise_level", {"event_id": event, "level": "NORMAL", "reason": "x"}, event_id=event, level="ALARM", reason="Olol")
+    assert state(client)["level"] == "ALARM"
+    assert tried.keys() == {d["name"] for d in definitions()}
+
+
 def test_agent_sees_its_error_and_corrects_itself(client):
     seen = []
 
@@ -537,3 +577,17 @@ def test_prompt_contains_the_specified_instructions():
                      "Reply in short, simple Somali"):
         assert sentence in loop_module.PROMPT
     assert tools_module.MAX_MESSAGE < 1024 and Level.ALARM > Level.WARNING
+
+
+def test_nobody_is_messaged_before_there_is_a_warning(client, telegram):
+    burn(client, "WATCH", fire_warning_ratio=1.0, fire_warning_window_s=60, **ONLY_WARNING)
+    event = state(client)["event_id"]
+    with pytest.raises(ToolError, match="nobody is messaged at WATCH"):
+        tool(client, "send_update", {"event_id": event, "message": "Qiiq ma muuqdo."})
+    assert "dashboard only" in tool(client, "ask_human", {"event_id": event, "question": "Ma qof baa wax karinaya?"}).text
+    time.sleep(1)
+    assert not telegram.words(NAIMA) and not telegram.words(ALI)
+    # Real smoke still reaches people: the agent raises the level, and the warning goes out.
+    tool(client, "raise_level", {"event_id": event, "level": "WARNING", "reason": "smoke"})
+    assert wait_for(lambda: telegram.words(NAIMA))
+    assert tool(client, "send_update", {"event_id": event, "message": "Qiiq ayaa muuqda."})

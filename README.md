@@ -49,9 +49,11 @@ Haddii webcam-ku furmi waayo: `sudo usermod -aG video $USER`, kadib ka bax oo di
 ## Markii ugu horreysay
 
 1. `run.py` wuxuu sameeyaa fayl `.env` ah oo password ku jiro. Fur oo eeg `FIREGUARD_PASSWORD`.
-2. Browser-ka ku fur http://127.0.0.1:8000 oo gal.
+2. Browser-ka ku fur http://127.0.0.1:8000. Bogga hore ayaa soo baxaya: **Gal dashboard-ka** riix.
 3. Riix **Shid codka digniinta** mar kasta oo aad bogga furto.
 4. **Ku dar kaamirad.** Isha: `0` waa webcam-ka. Kaamirad IP: `rtsp://magac:password@192.168.1.20:554/stream`.
+5. Dejinta, qaybta **Guud**: qor magaca goobta. Midabka mugdiga ah ama iftiinka, iyo luqadda, waxaa laga beddelaa bidhaamaha sare.
+6. `Ctrl+K` wuxuu furaa raadinta: kaamirado, dhacdooyin iyo dejin.
 
 ### Faylka .env
 
@@ -176,9 +178,11 @@ If the webcam does not open: `sudo usermod -aG video $USER`, then log out and in
 ## First start
 
 1. `run.py` creates `.env` with a random password. Open the file and look at `FIREGUARD_PASSWORD`.
-2. Open http://127.0.0.1:8000 and log in.
+2. Open http://127.0.0.1:8000. The public front page appears: press **Open the dashboard** and log in.
 3. Press **Enable alarm sound** each time you open the page. Browsers block sound until then.
 4. **Add camera.** Source: `0` is the webcam. IP camera: `rtsp://user:password@192.168.1.20:554/stream`.
+5. Settings, **General**: write the name of your site. The buttons at the top change the theme (dark or light) and the language.
+6. `Ctrl+K` opens the search: cameras, events and settings.
 
 ### The .env file
 
@@ -218,6 +222,16 @@ winget install --id Cloudflare.cloudflared
 - `FIREGUARD_PASSWORD` must have at least 12 characters. Anybody with the link and the password **can see the cameras**.
 - The link is new at each start and ends with Ctrl+C. The laptop must stay on.
 - The pages pass through a Cloudflare Quick Tunnel, a free service without an uptime guarantee. Rely on the siren and Telegram for alerts.
+
+### Online demo on Railway
+
+The `Dockerfile` starts the whole system on one recorded fire video. A server has no camera, so this is a demo, not protection.
+
+1. Push the code to GitHub. On Railway: New Project, Deploy from GitHub repo.
+2. In **Variables** add `FIREGUARD_PASSWORD` (at least 12 characters), `TELEGRAM_BOT_TOKEN` and `ANTHROPIC_API_KEY`.
+3. **Settings, Networking, Generate Domain** gives the address.
+
+It needs about 0.8 GB of memory. Do not run it at the same time as another FireGuard with the same bot. Contacts, events and pictures are lost at every restart. To play the video again, switch the camera off and on in Settings.
 
 ## Levels
 
@@ -265,7 +279,7 @@ Use recorded video. **Do not light a fire.**
 | Agent with the real model (`claude-haiku-5-5`), first run, 4 scenarios | Good judgement, but it invented the phone number 999, once used an insulting Somali word, and once asked people to check during an ALARM. The first two are now blocked in code; the third is corrected in the prompt |
 | Second run after the corrections: smoke, steam, sunset | None of these mistakes. Growing smoke: ALARM and "leave now". Steam: asked whether someone was cooking. Sunset: said that it was the sun and that it was not sure; the engine still gave a WARNING, as designed |
 | Tokens of the second run | 187,123 sent, 10,868 received |
-| Automatic tests | 218 passed (29 December 2026) |
+| Automatic tests | 231 passed (30 December 2026) |
 
 3.0 s is the shortest possible time: the engine first needs a full 3 s of frames.
 
@@ -301,7 +315,12 @@ app/alerts.py          Telegram and its retry queue
 app/sound.py           siren from the computer itself
 app/main.py            web server, login, WebSocket
 app/agent/             loop.py, tools.py, memory.py, llm.py, prompt.md
-app/static/            dashboard; all texts are in i18n.json
+app/static/            dashboard, no build step and nothing loaded from the internet
+  tokens.css           every color, text size and space, dark and light
+  style.css            the dashboard; landing.css: the public front page
+  js/                  core, live, agent, events, settings, search, landing, app
+  i18n.json            all texts, Somali and English
+  icons.svg, fonts/    local icons and fonts
 scripts/               weights, videos, training, evaluation, scenarios
 tests/
 ```
@@ -312,5 +331,6 @@ Optional training on D-Fire, on a computer with a GPU: see the top of `scripts/t
 
 - Ultralytics YOLO is under AGPL-3.0, and so are the pretrained weights (`rabahdev/fire-smoke-yolov8n`). **A closed-source commercial product needs an Ultralytics Enterprise License or a detector with a permissive license.** To replace the model, write another class with the same `detect(frame)` method as in `app/detector.py`.
 - The weights were trained on D-Fire (`gaiasd/DFireDataset`). Some of its images keep the terms of their original sources; check them before commercial use.
+- Fonts: Barlow and Barlow Condensed, SIL Open Font License (`app/static/fonts/OFL.txt`). Icons: Lucide, ISC (`app/static/icons-LICENSE.txt`).
 - The test videos come from Wikimedia Commons. Authors and licenses: `videos/CREDITS.txt`.
 - `siren.wav` and `beep.wav` are generated by `scripts/make_sounds.py`.

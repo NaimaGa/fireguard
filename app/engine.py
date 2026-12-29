@@ -111,19 +111,22 @@ class EngineConfig:
     min_proximity: float = 0.05      # ...or 5% of the frame, whichever is larger
     sustained_grace_s: float = 5.0   # smoke below WARNING strength this long restarts the 20 s
     max_frame_gap_s: float = 4.0     # longer silence = the camera is not being monitored
+    whole_picture: float = 0.75      # smoke over this share of the picture needs support: real smoke
+    whole_support_s: float = 60.0    # starts in one part, or has flames. Without `whole_support_hits` of
+    whole_support_hits: int = 5      # those in the last `whole_support_s` it raises WATCH at most
     ignore_zone_overlap: float = 0.90  # share of a box inside ignore zones to drop it
 
     def __post_init__(self) -> None:
         for name in (
             "smoke_confidence", "fire_confidence", "watch_ratio", "smoke_warning_ratio",
-            "fire_warning_ratio", "fire_alarm_ratio", "ignore_zone_overlap",
+            "fire_warning_ratio", "fire_alarm_ratio", "ignore_zone_overlap", "whole_picture",
         ):
             if not 0.0 < getattr(self, name) <= 1.0:
                 raise ValueError(f"{name} must be above 0 and at most 1")
         for name in (
             "watch_window_s", "smoke_warning_window_s", "fire_warning_window_s",
             "fire_alarm_window_s", "smoke_sustained_s", "growth_ratio", "growth_window_s",
-            "clear_s", "reminder_s", "next_contact_s", "max_frame_gap_s",
+            "clear_s", "reminder_s", "next_contact_s", "max_frame_gap_s", "whole_support_s",
         ):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0):
@@ -170,6 +173,7 @@ class _Hit:
     seq: int
     time: float
     area: float
+    supported: bool = True  # False: whole-picture smoke that came from nowhere
 
 
 @dataclass
@@ -198,6 +202,7 @@ class CameraEngine:
         self._frames: deque[tuple[int, float]] = deque()  # (sequence number, time)
         self._segment_start: Optional[float] = None       # start of unbroken monitoring
         self._tracks: dict[str, list[_Track]] = {name: [] for name in CLASSES}
+        self._support: deque[float] = deque()  # times of flames and of smoke in one part of the picture
 
         self._level = Level.NORMAL
         self._incident: Optional[Incident] = None
@@ -348,14 +353,21 @@ class CameraEngine:
             accepted[label].append(det.box)
             best_confidence = max(best_confidence, det.confidence)
 
+        while self._support and self._support[0] < now - self.config.whole_support_s:
+            self._support.popleft()
+        whole = self.config.whole_picture
+        if accepted[FIRE] or any(box.area < whole for box in accepted[SMOKE]):
+            self._support.append(now)
+        supported = len(self._support) >= self.config.whole_support_hits
         for label, boxes in accepted.items():
-            self._update_tracks(self._tracks[label], boxes, now)
+            only_whole = label == SMOKE and all(box.area >= whole for box in boxes)
+            self._update_tracks(self._tracks[label], boxes, now, supported or not only_whole)
         self._frame_confidence = best_confidence
         if self._incident is not None:
             self._incident.max_confidence = max(self._incident.max_confidence, best_confidence)
         return any(accepted.values())
 
-    def _update_tracks(self, tracks: list[_Track], boxes: list[Box], now: float) -> None:
+    def _update_tracks(self, tracks: list[_Track], boxes: list[Box], now: float, supported: bool = True) -> None:
         # A box counts for every track it is close to, so that a fire which splits
         # or merges never has its evidence divided between tracks.
         unmatched = list(boxes)
@@ -363,7 +375,7 @@ class CameraEngine:
             near = [b for b in boxes if any(self._is_close(b, old) for old in track.boxes)]
             if near:
                 track.boxes = near
-                track.hits.append(_Hit(self._seq, now, _union_area(near)))
+                track.hits.append(_Hit(self._seq, now, _union_area(near), supported))
                 unmatched = [b for b in unmatched if b not in near]
         while unmatched:
             group = [unmatched.pop(0)]
@@ -371,7 +383,7 @@ class CameraEngine:
                 if any(self._is_close(box, member) for member in group):
                     group.append(box)
                     unmatched.remove(box)
-            tracks.append(_Track(group, deque([_Hit(self._seq, now, _union_area(group))])))
+            tracks.append(_Track(group, deque([_Hit(self._seq, now, _union_area(group), supported)])))
 
     def _forget_old_history(self, now: float) -> None:
         oldest = now - self.config.history_s - _EPS
@@ -418,7 +430,7 @@ class CameraEngine:
         if watch:
             needed = max(needed, self.config.min_watch_hits)
         return any(
-            sum(hit.seq >= frames[0] for hit in track.hits) >= needed
+            sum(hit.seq >= frames[0] and (watch or hit.supported) for hit in track.hits) >= needed
             for track in self._tracks[label]
         )
 

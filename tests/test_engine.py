@@ -490,3 +490,21 @@ def test_engine_uses_only_the_standard_library():
             assert node.level == 0
             names.add(node.module.split(".")[0])
     assert names <= set(sys.stdlib_module_names)
+
+
+def _smoke_run(boxes, seconds=40):
+    """Highest level when the same boxes are seen five times a second."""
+    engine, highest = CameraEngine(), Level.NORMAL
+    for i in range(seconds * 5):
+        t = i / 5
+        engine.update(t, [Detection("smoke" if len(b) == 4 else b[4], 0.8, Box(*b[:4])) for b in boxes(t)])
+        highest = max(highest, engine.level)
+    return highest
+
+
+def test_smoke_that_fills_the_whole_picture_from_nowhere_is_only_watched():
+    whole = (0.0, 0.03, 1.0, 0.97)
+    assert _smoke_run(lambda t: [whole]) == Level.WATCH                       # an empty ceiling
+    assert _smoke_run(lambda t: [(0.4, 0.5, 0.6, 0.9)] if t < 1 else [whole]) == Level.ALARM  # it began small
+    assert _smoke_run(lambda t: [whole, (0.4, 0.4, 0.5, 0.5, "fire")]) == Level.ALARM          # with flames
+    assert _smoke_run(lambda t: [(0.4, 0.5, 0.6, 0.9)] if t == 5 else [whole]) == Level.WATCH  # one mistake is not enough

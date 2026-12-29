@@ -132,12 +132,20 @@ class HealthCheck:
         return self._state
 
 
+def too_dark(image: np.ndarray) -> bool:
+    """Too dark to tell smoke from shadow. A flame or a lamp in the picture gives enough light."""
+    small = cv2.cvtColor(cv2.resize(image, (160, 120), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+    return np.percentile(small, 95) < 60 and np.percentile(small, 99.5) < 120
+
+
 def view_problem(image: np.ndarray) -> str:
-    """"black", "covered" or "". Dense smoke can also look "covered"."""
+    """"black", "dark", "covered" or "". Dense smoke can also look "covered"."""
     small = cv2.resize(image, (160, 120), interpolation=cv2.INTER_AREA)
     gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
     if np.percentile(gray, 99.5) < 20:
         return "black"
+    if too_dark(image):
+        return "dark"
     # Something close to the lens gives smooth shading without any edge.
     edges = cv2.absdiff(gray[:, 3:], gray[:, :-3]).max(), cv2.absdiff(gray[3:], gray[:-3]).max()
     return "covered" if max(edges) < 10 else ""

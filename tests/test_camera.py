@@ -105,6 +105,7 @@ def test_opencv_does_not_print_the_password(capfd):
     (room(), ""),
     (room(0.35), ""),                                                   # dim room
     (room(0.02, 2), "black"),
+    (room(0.18, 2), "dark"),
     (np.full((240, 320, 3), 200, np.uint8), "covered"),
     (np.repeat(np.linspace(40, 90, 320, dtype=np.uint8)[None, :, None], 240, 0).repeat(3, 2), "covered"),  # a hand
 ])

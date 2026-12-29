@@ -1,141 +1,282 @@
 <!DOCTYPE html>
-<html lang="so">
+<html lang="so" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FireGuard AI</title>
 <link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="landing.css">
+<script src="js/core.js" defer></script>
+<script src="js/live.js" defer></script>
+<script src="js/agent.js" defer></script>
+<script src="js/events.js" defer></script>
+<script src="js/settings.js" defer></script>
+<script src="js/search.js" defer></script>
+<script src="js/landing.js" defer></script>
+<script src="js/app.js" defer></script>
 </head>
 <body>
 
+<div id="icons" aria-hidden="true"></div>
+<p id="boot" class="boot" role="status">FireGuard AI</p>
+<p id="announce" class="unseen" role="alert"></p>
+
+<div id="landing" class="landing" hidden>
+  <header class="top">
+    <span class="brand"><svg class="icon" aria-hidden="true"><use href="#icon-flame"/></svg><strong>FireGuard AI</strong></span>
+    <div class="tools">
+      <button class="quiet" data-action="language" data-i18n="language.other"></button>
+      <button class="tool" data-action="theme" data-i18n-label="theme"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></button>
+      <button data-action="enter" data-i18n="login.button"></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <h1 data-i18n="landing.title"></h1>
+        <p data-i18n="landing.lead"></p>
+        <button class="primary" data-action="enter" data-i18n="landing.enter"></button>
+      </div>
+      <figure class="replay" id="replay">
+        <div class="status" id="replay-status"><span id="replay-level"></span> <span id="replay-clock"></span></div>
+        <div class="scene">
+          <img src="landing-fire.jpg" width="1440" height="810" data-i18n-alt="landing.fire_alt" alt="">
+          <p class="seen seen-smoke"><span data-i18n="landing.smoke"></span></p>
+          <p class="seen seen-fire"><span data-i18n="landing.fire"></span></p>
+        </div>
+        <figcaption>
+          <span data-i18n="landing.replay_note"></span>
+          <button class="quiet" data-action="replay" data-i18n="landing.replay"></button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="how">
+      <h2 data-i18n="landing.how"></h2>
+      <ol>
+        <li><h3 data-i18n="landing.see"></h3><p data-i18n="landing.see_text"></p></li>
+        <li><h3 data-i18n="landing.check"></h3><p data-i18n="landing.check_text"></p></li>
+        <li><h3 data-i18n="landing.warn"></h3><p data-i18n="landing.warn_text"></p></li>
+      </ol>
+    </section>
+
+    <section class="asks">
+      <img src="landing-steam.jpg" width="1200" height="775" loading="lazy" data-i18n-alt="landing.steam_alt" alt="">
+      <div>
+        <h2 data-i18n="landing.agent"></h2>
+        <div class="talk">
+          <p class="bubble" data-i18n="landing.agent_said"></p>
+          <p class="bubble person" data-i18n="landing.person_said"></p>
+        </div>
+        <p class="hint" data-i18n="landing.agent_note"></p>
+        <p data-i18n="landing.agent_text"></p>
+      </div>
+    </section>
+
+    <section class="measured">
+      <h2 data-i18n="landing.measured"></h2>
+      <div>
+        <dl>
+          <div><dt data-i18n="landing.m_warning"></dt><dd data-i18n="landing.m_warning_value"></dd></div>
+          <div><dt data-i18n="landing.m_siren"></dt><dd data-i18n="landing.m_siren_value"></dd></div>
+          <div><dt data-i18n="landing.m_telegram"></dt><dd data-i18n="landing.m_telegram_value"></dd></div>
+          <div><dt data-i18n="landing.m_steam"></dt><dd data-i18n="landing.m_steam_value"></dd></div>
+        </dl>
+        <p class="not-yet" data-i18n="landing.not_yet"></p>
+        <button class="primary" data-action="enter" data-i18n="landing.enter"></button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p data-i18n="safety"></p>
+    <p data-i18n="landing.credits"></p>
+  </footer>
+</div>
+
 <section id="login" class="login" hidden>
   <form id="login-form">
+    <span class="brand"><svg class="icon" aria-hidden="true"><use href="#icon-flame"/></svg><strong>FireGuard AI</strong></span>
     <h1 data-i18n="login.title"></h1>
     <label><span data-i18n="login.password"></span>
       <input id="password" type="password" autocomplete="current-password" required></label>
-    <p class="hint" data-i18n="login.hint"></p>
-    <button class="primary" data-i18n="login.button"></button>
+    <button class="primary big" data-i18n="login.button"></button>
     <p id="login-error" class="error" role="alert"></p>
-    <button type="button" class="quiet" data-action="language" data-i18n="language.other"></button>
+    <p class="hint" data-i18n="login.hint"></p>
+    <div class="buttons">
+      <button type="button" class="quiet" data-action="landing"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg><span data-i18n="landing.back"></span></button>
+      <button type="button" class="quiet" data-action="language" data-i18n="language.other"></button>
+    </div>
   </form>
 </section>
 
 <div id="app" hidden>
   <header class="top">
-    <strong class="brand">FireGuard AI</strong>
+    <span class="brand"><svg class="icon" aria-hidden="true"><use href="#icon-flame"/></svg><strong>FireGuard AI</strong></span>
+    <span id="site" class="site"></span>
     <nav id="tabs">
-      <button data-tab="live" data-i18n="nav.live"></button>
-      <button data-tab="events" data-i18n="nav.events"></button>
-      <button data-tab="agent" data-i18n="nav.agent"></button>
-      <button data-tab="settings" data-i18n="nav.settings"></button>
+      <button data-tab="live"><svg class="icon" aria-hidden="true"><use href="#icon-cctv"/></svg><span data-i18n="nav.live"></span></button>
+      <button data-tab="agent"><svg class="icon" aria-hidden="true"><use href="#icon-bot"/></svg><span data-i18n="nav.agent"></span></button>
+      <button data-tab="events"><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg><span data-i18n="nav.events"></span></button>
+      <button data-tab="settings"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="nav.settings"></span></button>
     </nav>
     <div class="tools">
-      <button class="quiet" data-action="language" data-i18n="language.other"></button>
-      <button class="quiet" data-action="logout" data-i18n="logout"></button>
+      <span id="overall" class="chip" role="status"></span>
+      <time id="clock" class="clock"></time>
+      <button id="agent-chip" class="tool with-text" data-action="agent"><svg class="icon" aria-hidden="true"><use href="#icon-bot"/></svg><span id="agent-short"></span></button>
+      <button id="sound-chip" class="tool" data-action="sound"></button>
+      <button class="tool" data-action="search" data-i18n-label="search.open"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+      <button class="tool code" data-action="language" data-i18n-label="language.other"><b id="language-code"></b></button>
+      <button class="tool" data-action="theme" data-i18n-label="theme" id="theme-button"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></button>
     </div>
   </header>
 
-  <div id="alerts" role="alert"></div>
-  <div id="connection" class="notice" role="alert" hidden data-i18n="connection.lost"></div>
-  <div id="sound" class="notice" hidden>
-    <span data-i18n="sound.warning"></span>
-    <button class="primary" data-action="sound" data-i18n="sound.enable"></button>
+  <div id="alerts"></div>
+  <div id="notices">
+    <div id="connection" class="notice lost" role="alert" hidden><svg class="icon" aria-hidden="true"><use href="#icon-wifi-off"/></svg><span data-i18n="connection.lost"></span></div>
+    <div id="model" class="notice lost" hidden><svg class="icon" aria-hidden="true"><use href="#icon-circle-alert"/></svg><span data-i18n="model.missing"></span>
+      <button data-action="reload-model" data-i18n="model.reload"></button></div>
+    <div id="sound" class="notice" hidden><svg class="icon" aria-hidden="true"><use href="#icon-volume-x"/></svg><span data-i18n="sound.warning"></span>
+      <button class="primary" data-action="sound" data-i18n="sound.enable"></button></div>
+    <div id="agent-trouble" class="notice" hidden><svg class="icon" aria-hidden="true"><use href="#icon-bot"/></svg><span data-i18n="agent.status.offline"></span>
+      <button data-action="retry-agent" data-i18n="model.reload"></button></div>
+    <div id="telegram-trouble" class="notice" hidden><svg class="icon" aria-hidden="true"><use href="#icon-message-circle"/></svg><span></span></div>
+    <p id="message" class="notice" role="status" hidden></p>
   </div>
-  <div id="telegram-trouble" class="notice" hidden></div>
-  <div id="agent-trouble" class="notice" hidden>
-    <span data-i18n="agent.status.offline"></span>
-    <button data-action="retry-agent" data-i18n="model.reload"></button>
-  </div>
-  <div id="model" class="notice" hidden>
-    <span data-i18n="model.missing"></span>
-    <button data-action="reload-model" data-i18n="model.reload"></button>
-  </div>
-  <p id="message" role="status"></p>
 
-  <main>
+  <main id="main" data-tab="live">
     <section id="tab-live">
-      <p id="watched" class="hint"></p>
       <div id="cameras" class="cameras"></div>
       <div id="no-cameras" class="empty" hidden>
-        <p data-i18n="live.empty"></p>
-        <button class="primary" data-action="first-camera" data-i18n="live.add"></button>
+        <svg class="icon" aria-hidden="true"><use href="#icon-cctv"/></svg>
+        <h2 data-i18n="live.empty"></h2>
+        <p data-i18n="live.empty_help"></p>
+        <button class="primary" data-action="first-camera"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="live.add"></span></button>
       </div>
+      <section class="latest">
+        <header><h2 data-i18n="live.latest"></h2>
+          <p id="watched" class="hint"></p>
+          <button class="quiet" data-action="all-events"><span data-i18n="live.all_events"></span><svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"/></svg></button></header>
+        <ol id="latest"></ol>
+      </section>
     </section>
 
-    <section id="tab-events" hidden>
-      <label class="filter"><span data-i18n="events.filter"></span>
-        <select id="event-camera"></select></label>
+    <section id="tab-agent" class="agent">
+      <header>
+        <span class="orb"><svg class="icon" aria-hidden="true"><use href="#icon-scan-eye"/></svg></span>
+        <div><h2 data-i18n="agent.title"></h2><p id="agent-status"></p></div>
+      </header>
+      <ol id="feed" class="feed" tabindex="0" data-i18n-label="agent.log"></ol>
+      <form id="chat-form">
+        <label for="chat-text" class="unseen" data-i18n="agent.message"></label>
+        <input id="chat-text" maxlength="1000" autocomplete="off" required data-i18n-placeholder="agent.chat_hint">
+        <button class="primary" data-i18n-label="agent.send"><svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg></button>
+      </form>
+      <details class="usage"><summary data-i18n="agent.raw"></summary><p id="agent-usage"></p></details>
+    </section>
+
+    <section id="tab-events">
+      <header class="page-head"><h1 data-i18n="nav.events"></h1>
+        <div class="filters">
+        <label class="filter"><span data-i18n="events.kind"></span>
+          <select id="event-kind"><option value="fire" data-i18n="events.fire_only"></option><option value="all" data-i18n="events.everything"></option></select></label>
+        <label class="filter"><span data-i18n="events.filter"></span>
+          <select id="event-camera"></select></label></div></header>
       <ol id="events" class="events"></ol>
-      <p id="no-events" class="empty" hidden data-i18n="events.empty"></p>
+      <div id="no-events" class="empty" hidden><svg class="icon" aria-hidden="true"><use href="#icon-shield-check"/></svg><h2 data-i18n="events.empty"></h2><p data-i18n="events.empty_help"></p></div>
       <button id="more-events" hidden data-i18n="events.more"></button>
     </section>
 
-    <section id="tab-agent" hidden>
-      <p id="agent-status"></p>
-      <div class="agent">
-        <div>
-          <h2 data-i18n="agent.chat"></h2>
-          <div id="chat" class="chat" role="log"></div>
-          <form id="chat-form">
-            <label><span data-i18n="agent.message"></span><input id="chat-text" maxlength="1000" autocomplete="off" required></label>
-            <p class="hint" data-i18n="agent.chat_hint"></p>
-            <button class="primary" data-i18n="agent.send"></button>
-          </form>
-        </div>
-        <div>
-          <h2 data-i18n="agent.log"></h2>
-          <ol id="steps" class="steps"></ol>
-        </div>
-      </div>
-      <p id="agent-usage" class="hint"></p>
-    </section>
+    <section id="tab-settings">
+      <header class="page-head"><h1 data-i18n="nav.settings"></h1>
+        <button data-action="logout"><svg class="icon" aria-hidden="true"><use href="#icon-log-out"/></svg><span data-i18n="logout"></span></button></header>
+      <div class="settings">
+      <nav id="settings-menu" data-i18n-label="settings.menu"></nav>
+      <div class="groups">
 
-    <section id="tab-settings" hidden>
-      <h2 data-i18n="settings.cameras"></h2>
-      <div id="camera-list" class="rows"></div>
-      <button data-action="add-camera" data-i18n="camera.add"></button>
+      <section id="set-cameras" class="group" data-icon="cctv">
+        <h2 data-i18n="settings.cameras"></h2>
+        <p class="hint" data-i18n="settings.cameras_help"></p>
+        <div id="camera-list" class="rows"></div>
+        <button data-action="add-camera"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="camera.add"></span></button>
+      </section>
 
-      <h2 data-i18n="settings.telegram"></h2>
-      <p id="telegram-status"></p>
-      <div id="telegram-setup">
+      <section id="set-sensitivity" class="group" data-icon="sliders-horizontal">
+        <h2 data-i18n="settings.thresholds"></h2>
+        <p class="hint" data-i18n="settings.thresholds_help"></p>
+        <form id="engine-form">
+          <div id="engine-fields"></div>
+          <div class="buttons">
+            <button class="primary" data-i18n="save"></button>
+            <button type="button" class="quiet" data-action="reset-engine" data-i18n="settings.reset"></button>
+          </div>
+        </form>
+      </section>
+
+      <section id="set-contacts" class="group" data-icon="users">
+        <h2 data-i18n="settings.contacts"></h2>
         <p class="hint" data-i18n="telegram.help"></p>
         <div id="contacts" class="rows"></div>
         <p id="no-contacts" class="danger" data-i18n="telegram.none"></p>
         <p id="telegram-how" class="hint"></p>
         <div id="strangers"></div>
-        <button data-action="test-telegram" data-i18n="telegram.send_test"></button>
-        <div id="test-result" role="status"></div>
-      </div>
+      </section>
 
-      <h2 data-i18n="agent.proposals"></h2>
-      <div id="proposals" class="rows"></div>
-      <p id="no-proposals" class="hint" data-i18n="agent.no_proposals"></p>
+      <section id="set-telegram" class="group" data-icon="message-circle">
+        <h2 data-i18n="settings.telegram_only"></h2>
+        <p id="telegram-status"></p>
+        <div id="telegram-setup">
+          <p class="hint" data-i18n="settings.telegram_help"></p>
+          <button data-action="test-telegram"><svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg><span data-i18n="telegram.send_test"></span></button>
+          <div id="test-result" role="status"></div>
+        </div>
+      </section>
 
-      <h2 data-i18n="settings.general"></h2>
-      <form id="general-form">
-        <label class="inline"><input id="local-sound" type="checkbox"> <span data-i18n="settings.local_sound"></span></label>
-        <label class="inline"><input id="agent-enabled" type="checkbox"> <span data-i18n="agent.enabled"></span></label>
-        <p class="hint" data-i18n="agent.privacy"></p>
-        <label class="inline"><span data-i18n="settings.retention"></span>
-          <input id="retention" type="number" min="1" max="365" required> <span data-i18n="settings.days"></span></label>
-        <button data-i18n="save"></button>
-      </form>
+      <section id="set-zones" class="group" data-icon="ban">
+        <h2 data-i18n="settings.zones"></h2>
+        <p class="hint" data-i18n="settings.zones_help"></p>
+        <div id="zone-list" class="rows"></div>
+        <p class="danger" data-i18n="zones.notice"></p>
+      </section>
 
-      <h2 data-i18n="settings.thresholds"></h2>
-      <p class="hint" data-i18n="settings.thresholds_help"></p>
-      <form id="engine-form">
-        <div id="engine-fields"></div>
-        <button data-i18n="save"></button>
-        <button type="button" class="quiet" data-action="reset-engine" data-i18n="settings.reset"></button>
-      </form>
+      <section id="set-proposals" class="group" data-icon="lightbulb">
+        <h2 data-i18n="agent.proposals"></h2>
+        <p class="hint" data-i18n="settings.proposals_help"></p>
+        <div id="proposals" class="rows"></div>
+        <p id="no-proposals" data-i18n="agent.no_proposals"></p>
+      </section>
+
+      <section id="set-general" class="group" data-icon="settings">
+        <h2 data-i18n="settings.general"></h2>
+        <form id="general-form">
+          <label class="field"><span><b data-i18n="settings.site"></b><small data-i18n="settings.site_help"></small></span>
+            <input id="site-name" maxlength="60" autocomplete="off"></label>
+          <label class="field switch"><span><b data-i18n="settings.local_sound"></b><small data-i18n="settings.local_sound_help"></small></span>
+            <input id="local-sound" type="checkbox"></label>
+          <label class="field switch"><span><b data-i18n="agent.enabled"></b><small data-i18n="settings.agent_help"></small></span>
+            <input id="agent-enabled" type="checkbox"></label>
+          <p class="hint" data-i18n="agent.privacy"></p>
+          <label class="field"><span><b data-i18n="settings.retention"></b><small data-i18n="settings.retention_help"></small></span>
+            <span class="number"><input id="retention" type="number" min="1" max="365" required> <span data-i18n="settings.days"></span></span></label>
+          <button class="primary" data-i18n="save"></button>
+        </form>
+      </section>
+
+      </div></div>
     </section>
   </main>
 
   <footer data-i18n="safety"></footer>
 </div>
+
+<dialog id="search-dialog" class="search" data-i18n-label="search.open">
+  <label for="search-text" class="unseen" data-i18n="search.placeholder"></label>
+  <div class="search-line"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="search-text" type="text" role="combobox" aria-expanded="true" aria-controls="search-list" autocomplete="off" spellcheck="false" data-i18n-placeholder="search.placeholder">
+    <button class="tool" data-action="close" data-i18n-label="close"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button></div>
+  <ul id="search-list" role="listbox" data-i18n-label="search.open"></ul>
+</dialog>
 
 <dialog id="camera-dialog">
   <form id="camera-form">
@@ -145,7 +286,8 @@
     <label><span data-i18n="camera.source"></span><input name="source" maxlength="500" autocomplete="off" spellcheck="false" required></label>
     <p class="hint" data-i18n="camera.source_hint"></p>
     <p id="camera-secret" class="hint" data-i18n="camera.source_secret"></p>
-    <label class="inline"><input name="enabled" type="checkbox"> <span data-i18n="camera.enabled"></span></label>
+    <label class="field switch"><span><b data-i18n="camera.enabled"></b></span><input name="enabled" type="checkbox"></label>
+    <p id="camera-off" class="danger" hidden data-i18n="camera.off_warning"></p>
     <p class="error" role="alert"></p>
     <div class="buttons">
       <button class="primary" data-i18n="save"></button>
@@ -170,10 +312,11 @@
 </dialog>
 
 <dialog id="pictures-dialog">
-  <h2 data-i18n="events.pictures"></h2>
+  <header class="page-head"><h2 data-i18n="events.pictures"></h2>
+    <button class="tool" data-action="close" data-i18n-label="close"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button></header>
+  <div id="event-head" class="facts"></div>
   <div id="report" hidden><h3 data-i18n="agent.report"></h3><pre id="report-text"></pre></div>
   <div id="pictures"></div>
-  <button data-action="close" data-i18n="close"></button>
 </dialog>
 
 </body>

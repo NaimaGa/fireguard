@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from app.agent.tools import definitions
 from app.camera import Camera
 from app.config import Config, ConfigError, create_env_file, load_config
 from app.db import Database
@@ -294,6 +295,12 @@ def test_settings(client):
     assert client.get("/api/settings").json()["engine"]["fire_confidence"] == 0.2
 
 
+def test_site_name(client):
+    assert client.get("/api/settings").json()["site_name"] == ""
+    assert client.put("/api/settings", json={"site_name": "  Suuqa Waaheen "}).json()["site_name"] == "Suuqa Waaheen"
+    assert client.put("/api/settings", json={"site_name": "x" * 61}).status_code == 422
+
+
 def test_new_settings_never_lower_an_active_alarm(client):
     add(client)
     client.site.pixel["0"] = 255
@@ -330,6 +337,20 @@ def test_old_events_are_deleted_with_their_pictures(tmp_path):
     assert service.cleanup() == 1
     assert {e["id"] for e in db.events()} == {recent, still_open}
     assert not picture.parent.exists()
+
+
+def test_fire_only_leaves_out_watch_and_finished_false_alarms(tmp_path):
+    db = Database(tmp_path / "a.db")
+    camera, now = db.add_camera("a", "", "0", True, []), time.time()
+    def add(level, label=None, ended=True):
+        event = db.add_event(camera, level, now, 0.5)
+        db.update_event(event, label=label, **({"ended_at": now} if ended else {}))
+        return event
+    shown = {add("WARNING"), add("ALARM"), add("WATCH", "real_fire"), add("ALARM", "real_fire"),
+             add("ALARM", "false_alarm", ended=False)}           # still going on: never hidden
+    hidden = {add("WATCH"), add("WATCH", ended=False), add("WARNING", "false_alarm"), add("ALARM", "false_alarm")}
+    assert {e["id"] for e in db.events(fire_only=True)} == shown
+    assert {e["id"] for e in db.events()} == shown | hidden
 
 
 def test_events_left_open_by_a_crash_are_closed(tmp_path):
@@ -369,6 +390,25 @@ def test_config(tmp_path, monkeypatch):
 STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
 
 
+def page_source():
+    return ((STATIC / "index.html").read_text(encoding="utf-8"),
+            "\n".join(path.read_text(encoding="utf-8") for path in sorted((STATIC / "js").glob("*.js"))))
+
+
+def test_page_needs_nothing_from_the_internet():
+    """Fonts, icons and scripts are local, so the design works without internet, and every icon exists."""
+    html, script = page_source()
+    styles = "\n".join(path.read_text(encoding="utf-8") for path in STATIC.glob("*.css"))
+    for text in (html, script, styles):
+        assert not re.findall(r"(?:https?:)?//(?!www\.w3\.org)[\w-]+\.\w+", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+    files = re.findall(r"url\(([^)]+)\)", styles) + re.findall(r'(?:src|href)="([^"#]+)"', html)
+    assert files and all((STATIC / name).is_file() for name in files)
+    icons = set(re.findall(r'id="icon-([\w-]+)"', (STATIC / "icons.svg").read_text(encoding="utf-8")))
+    used = set(re.findall(r'#icon-([\w-]+)"', html)) | set(re.findall(r'\bicon\("([\w-]+)"', script))
+    used |= set(re.findall(r'data-icon="([\w-]+)"', html)) | set(re.findall(r'(?:icon|(?:get|raise|send|ask|schedule|save|propose|write)_\w+): "([\w-]+)"', script))
+    assert used <= icons, used - icons
+
+
 def test_every_text_exists_in_both_languages():
     texts = json.loads((STATIC / "i18n.json").read_text(encoding="utf-8"))
     somali, english = texts["so"], texts["en"]
@@ -376,10 +416,23 @@ def test_every_text_exists_in_both_languages():
     for key in somali:
         if key != "server":
             assert set(re.findall(r"{\w+}", somali[key])) == set(re.findall(r"{\w+}", english[key])), key
-    html, script = ((STATIC / name).read_text(encoding="utf-8") for name in ("index.html", "app.js"))
-    used = set(re.findall(r'data-i18n="([^"]+)"', html)) | set(re.findall(r'\bt\("([\w.]+)"[,)]', script))
-    used |= set(ENGINE_SETTINGS)
+    html, script = page_source()
+    used = set(re.findall(r'data-i18n(?:-\w+)?="([^"]+)"', html)) | set(re.findall(r'\bt\("([\w.]+)"[,)]', script))
+    used |= set(re.findall(r'"((?:alert|alarm|warning|help|step|note|events|box|landing|settings)\.[\w.]+)"', script))
+    used |= set(ENGINE_SETTINGS) | {"help." + name for name in ENGINE_SETTINGS} | {"tool." + tool["name"] for tool in definitions()}
+    used |= {f"agent.{kind}.{status}" for kind in ("short", "status") for status in ("ok", "busy", "off", "no_key", "limit", "offline")}
+    used |= {"level." + level.name for level in Level}
     assert used <= somali.keys(), used - somali.keys()
+
+
+def test_front_page_is_public_but_shows_nothing_private(site):
+    with TestClient(site.app) as visitor:
+        page = visitor.get("/")
+        assert page.status_code == 200 and 'id="landing"' in page.text
+        for name in ("landing.css", "tokens.css", "icons.svg", "js/app.js", "landing-fire.jpg", "landing-steam.jpg"):
+            assert visitor.get("/" + name).status_code == 200
+        assert "style=" not in page.text  # the security policy blocks it
+        assert visitor.get("/api/state").status_code == visitor.get("/api/cameras").status_code == 401
 
 
 def test_somali_wording_from_the_specification():
@@ -408,6 +461,11 @@ def test_live_picture_only_when_new(client):
     assert wait_for(lambda: client.get(f"/api/cameras/{camera_id}/live").status_code == 200)
     reply = client.get(f"/api/cameras/{camera_id}/live?boxes=false")
     assert reply.content[:2] == b"\xff\xd8" and int(reply.headers["x-frame"]) > 0
+    assert json.loads(reply.headers["x-detections"]) == []
+    client.site.pixel["0"] = 255
+    assert wait_for(lambda: json.loads(client.get(f"/api/cameras/{camera_id}/live?boxes=false").headers["x-detections"]))
+    found = json.loads(client.get(f"/api/cameras/{camera_id}/live?boxes=false").headers["x-detections"])[0]
+    assert found["label"] in ("fire", "smoke") and len(found["box"]) == 4
     client.put(f"/api/cameras/{camera_id}", json={"enabled": False})
     assert client.get(f"/api/cameras/{camera_id}/live").status_code == 204
 

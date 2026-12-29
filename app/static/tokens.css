@@ -1,0 +1,92 @@
+/* Every color, size and space of FireGuard AI. Change the look here.
+   Level colors are for levels only, never for decoration. */
+
+@font-face { font-family: Barlow; src: url(fonts/barlow-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/barlow-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Barlow; src: url(fonts/barlow-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+
+  --page: #14100e;
+  --panel: #1e1815;
+  --raised: #2a221e;
+  --line: #3d322c;
+  --edge-light: rgb(255 240 225 / .07);   /* the soft light on the top edge of a panel */
+  --text: #faf5ee;
+  --soft: #bdafa4;
+  --accent: #f0673a;
+  --accent-text: #ff8a5e;
+  --on-accent: #14100e;
+  --person: #4a3328;                      /* what a human wrote */
+
+  /* Levels as a surface, with the text that belongs on it */
+  --normal: #4fb286;
+  --watch: #f6c453;
+  --warning: #f0954a;
+  --alarm: #c92a15;
+  --offline: #8c8079;
+  --on-level: #14100e;
+  --on-alarm: #fff8f2;
+
+  /* Levels as text or a line on the page */
+  --normal-ink: #62c497;
+  --watch-ink: #f6c453;
+  --warning-ink: #f0954a;
+  --alarm-ink: #ff8a76;
+  --offline-ink: #b5a9a1;
+
+  /* On the video it is always dark, in both themes */
+  --video: #0a0807;
+  --glass: rgb(20 16 14 / .8);
+  --on-video: #faf5ee;
+  --on-video-soft: #d3c8bf;
+
+  --head: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --body: Barlow, Arial, sans-serif;
+  --t14: .875rem;
+  --t16: 1rem;
+  --t20: 1.25rem;
+  --t28: 1.75rem;
+  --t44: 2.75rem;
+  --t72: 4.5rem;
+
+  --s4: .25rem;
+  --s8: .5rem;
+  --s12: .75rem;
+  --s16: 1rem;
+  --s24: 1.5rem;
+  --s32: 2rem;
+  --s48: 3rem;
+
+  --r-control: 10px;
+  --r-panel: 18px;
+  --float: 0 18px 48px rgb(0 0 0 / .5);
+  --quick: 180ms;
+  --glow: .16;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --page: #faf5ee;
+  --panel: #fffdf9;
+  --raised: #f1e8dc;
+  --line: #d9cbbc;
+  --edge-light: rgb(255 255 255 / .9);
+  --text: #1e1714;
+  --soft: #65574d;
+  --accent-text: #a83a14;
+  --person: #f8d9c8;
+
+  --normal-ink: #1f6f4c;
+  --watch-ink: #7a5600;
+  --warning-ink: #994806;
+  --alarm-ink: #b32210;
+  --offline-ink: #65574d;
+
+  --float: 0 18px 48px rgb(60 40 25 / .22);
+  --glow: .3;
+}

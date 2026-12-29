@@ -36,7 +36,7 @@ def program(tmp_path):
 
 def test_tunnel_reports_the_address_and_stops(program):
     seen = []
-    tunnel = Tunnel(program("time.sleep(60)"), 8000, seen.append)
+    tunnel = Tunnel(program("time.sleep(60)"), 8000, seen.append, exists=lambda _: True)
     tunnel.start()
     wait_for(lambda: seen)
     assert seen == ["https://two-red-cats.trycloudflare.com"]
@@ -46,10 +46,35 @@ def test_tunnel_reports_the_address_and_stops(program):
 
 def test_tunnel_starts_again_when_it_ends(program):
     seen = []
-    tunnel = Tunnel(program(""), 8000, seen.append, retry_s=0.05)
+    tunnel = Tunnel(program("time.sleep(.3)"), 8000, seen.append, retry_s=0.05, exists=lambda _: True)
     tunnel.start()
     wait_for(lambda: len(seen) >= 2)
     tunnel.stop()
+
+
+def test_address_is_shown_when_its_name_exists_and_replaced_when_it_is_gone(program, caplog):
+    seen, answers = [], [False, False, True, None, False, False, False]
+    calls = []
+
+    def exists(address):
+        calls.append(address)
+        assert len(calls) > 3 or not seen  # not shown before the name exists
+        return answers[len(calls) - 1] if len(calls) <= len(answers) else True
+
+    tunnel = Tunnel(program("time.sleep(60)"), 8000, seen.append, retry_s=0.05, exists=exists, check_s=0.01)
+    tunnel.start()
+    wait_for(lambda: len(seen) >= 2)
+    tunnel.stop()
+    assert len(seen) == 2 and "does not exist any more" in caplog.text
+
+
+def test_address_is_shown_when_the_name_cannot_be_checked(program):
+    seen = []
+    tunnel = Tunnel(program("time.sleep(60)"), 8000, seen.append, exists=lambda _: None, check_s=0.01)
+    tunnel.start()
+    wait_for(lambda: seen)
+    tunnel.stop()
+    assert len(seen) == 1
 
 
 def test_no_address_before_the_connection(program, caplog):
@@ -57,7 +82,7 @@ def test_no_address_before_the_connection(program, caplog):
     text = open(path).read().replace("INF Registered tunnel connection", "x ERR port 7844 blocked")
     open(path, "w").write(text)
     seen = []
-    tunnel = Tunnel(path, 8000, seen.append, retry_s=0.05)
+    tunnel = Tunnel(path, 8000, seen.append, retry_s=0.05, exists=lambda _: True)
     tunnel.start()
     wait_for(lambda: "port 7844 blocked" in caplog.text)
     tunnel.stop()
@@ -69,14 +94,14 @@ def test_says_why_there_is_no_address(tmp_path, program, caplog):
     text = open(path).read().replace("INF https://two-red-cats.trycloudflare.com", "no network here").replace(
         "INF Registered tunnel connection connIndex=0", "no network here")
     open(path, "w").write(text)
-    tunnel = Tunnel(path, 8000, print, retry_s=0.05)
+    tunnel = Tunnel(path, 8000, print, retry_s=0.05, exists=lambda _: True)
     tunnel.start()
     wait_for(lambda: "cloudflared said: no network here" in caplog.text)
     tunnel.stop()
 
 
 def test_missing_program_does_not_stop_fireguard(tmp_path):
-    tunnel = Tunnel(str(tmp_path / "nothing"), 8000, print, retry_s=0.05)
+    tunnel = Tunnel(str(tmp_path / "nothing"), 8000, print, retry_s=0.05, exists=lambda _: True)
     tunnel.start()
     tunnel.stop()
     assert not tunnel._thread.is_alive()

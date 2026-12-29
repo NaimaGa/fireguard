@@ -1,0 +1,13 @@
+.env
+.git
+.venv
+.vscode
+.pytest_cache
+**/__pycache__
+data
+models
+runs
+videos
+*.bat
+evaluation.json
+agent_scenarios.json

@@ -197,8 +197,12 @@ class Database:
         rows = self._events("WHERE e.id = ?", [event_id])
         return rows[0] if rows else None
 
-    def events(self, camera_id: Optional[int] = None, before_id: Optional[int] = None, limit: int = 50) -> list[dict]:
+    def events(self, camera_id: Optional[int] = None, before_id: Optional[int] = None, limit: int = 50,
+               fire_only: bool = False) -> list[dict]:
+        """`fire_only`: no short WATCH and no finished false alarm. They stay in the database."""
         where, values = ["1"], []
+        if fire_only:
+            where.append("(e.label = 'real_fire' OR (e.highest_level != 'WATCH' AND (e.label IS NULL OR e.ended_at IS NULL)))")
         if camera_id is not None:
             where.append("e.camera_id = ?")
             values.append(camera_id)

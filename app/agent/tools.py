@@ -261,6 +261,8 @@ class Tools:
     def _send_update(self, context: Context, event_id, message) -> ToolResult:
         camera = self._open_event(event_id)
         message = self._text(message, MAX_MESSAGE, "message")
+        if camera["level"] == "WATCH":  # not a warning yet: do not disturb people with it
+            raise ToolError("Not sent: nobody is messaged at WATCH. If you see smoke or fire, or cannot rule it out, use raise_level.")
         waited = time.monotonic() - self._last_update.get(event_id, -1e9)
         if waited < UPDATE_EVERY_S:
             raise ToolError(f"The last update was {waited:.0f} s ago. Wait until {UPDATE_EVERY_S:.0f} s have passed, "
@@ -279,12 +281,17 @@ class Tools:
             camera = self._open_event(event_id)
             if camera["level"] == "ALARM":
                 raise ToolError("Not sent: during an ALARM questions slow evacuation. Use send_update.")
-            count = self._service.send_from_agent(camera, question)
+            quiet = camera["level"] == "WATCH"
+            count = 0 if quiet else self._service.send_from_agent(camera, question)
         else:
             if time.time() - event["ended_at"] > LABEL_WITHIN_S:
                 raise ToolError("Not sent: this event ended more than an hour ago.")
-            count = self._service.ask_for_label(event, question)
+            quiet = event["highest_level"] == "WATCH"
+            count = 0 if quiet else self._service.ask_for_label(event, question)
         self._memory.add_chat("everyone", "agent", "FireGuard", question)
+        if quiet:
+            return ToolResult("Shown on the dashboard only: nobody is messaged at WATCH. If you see smoke or fire, "
+                              "or cannot rule it out, use raise_level.")
         if not count:
             return ToolResult("Shown on the dashboard only: Telegram is not set up or has no contacts.")
         return ToolResult(f"Asked {count} contact(s) and shown on the dashboard. An answer will wake you.")

@@ -52,7 +52,7 @@ ENGINE_SETTINGS: dict[str, tuple[float, float]] = {
     "reminder_s": (15, 600),
     "next_contact_s": (15, 600),
 }
-OTHER_SETTINGS = {"language": "so", "retention_days": 30, "agent_enabled": True, "local_sound": True}
+OTHER_SETTINGS = {"language": "so", "retention_days": 30, "agent_enabled": True, "local_sound": True, "site_name": ""}
 
 
 class NotFound(LookupError):
@@ -584,10 +584,18 @@ class Service:
             "reason": status.health_reason, "monitoring": status.monitoring, "acknowledged": status.acknowledged,
             "sound": sound.value, "fps": round(status.analyzed_fps, 1),
             "event_id": event.id if event else None, "since": event.started_at if event else None,
-            "detections": [{"label": d.label, "confidence": round(d.confidence, 2),
-                            "box": [round(v, 4) for v in (d.box.x1, d.box.y1, d.box.x2, d.box.y2)]}
-                           for d in status.detections],
+            "detections": self._public_detections(status.detections),
         }
+
+    @staticmethod
+    def _public_detections(detections) -> list[dict]:
+        return [{"label": d.label, "confidence": round(d.confidence, 2),
+                 "box": [round(v, 4) for v in (d.box.x1, d.box.y1, d.box.x2, d.box.y2)]} for d in detections]
+
+    def detections(self, camera_id: int) -> list[dict]:
+        """What the model sees now, for a page that draws the boxes itself."""
+        self._camera(camera_id)
+        return self._public_detections(self.monitor.status(camera_id).detections) if self.monitor.watches(camera_id) else []
 
     def live_image(self, camera_id: int, after: int = -1, boxes: bool = True,
                    width: int = 800) -> Optional[tuple[int, bytes]]:
