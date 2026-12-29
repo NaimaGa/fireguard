@@ -183,8 +183,13 @@ let connection = 0;
 let lostTimer;
 let lost = false;
 
-function connect() {
+const mustLogIn = () => fetch("/api/session", { cache: "no-store" }).then((r) => r.json()).then((s) => !s.valid).catch(() => false);
+
+async function connect() {
   const mine = ++connection;
+  const refused = await mustLogIn();
+  if (mine !== connection) return;
+  if (refused) return showLogin();
   const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   let heard = Date.now();
   const watch = setInterval(() => {

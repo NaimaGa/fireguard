@@ -222,6 +222,11 @@ def create_app(service: Service, config: Config) -> FastAPI:
                             secure=request.url.scheme == "https")  # https when it comes through the tunnel
         return {"ok": True}
 
+    @app.get("/api/session")
+    def session(request: Request):
+        """Some proxies lose the close code of /ws, so the page also asks here whether it must log in."""
+        return {"valid": sessions.valid(request.cookies.get(COOKIE))}
+
     @app.post("/api/logout")
     def logout(response: Response):
         response.delete_cookie(COOKIE)

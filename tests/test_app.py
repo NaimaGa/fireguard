@@ -92,7 +92,7 @@ def test_nothing_is_visible_without_login(site):
 
 
 def test_every_api_route_needs_login(site):
-    open_paths = {"/api/login", "/api/logout"}
+    open_paths = {"/api/login", "/api/logout", "/api/session"}
     with TestClient(site.app) as client:
         tried = 0
         for path, methods in api_routes(site.app):
@@ -541,3 +541,9 @@ def test_demo_video_plays_for_a_visitor_and_then_switches_itself_off(client):
     assert not service.monitor.watches(camera) and event["acknowledged_by"] == "demo" and event["ended_at"]
     replay.play()                                     # the next visitor sees it from the start
     assert service.monitor.watches(camera)
+
+
+def test_page_can_ask_whether_it_must_log_in(client):
+    assert client.get("/api/session").json() == {"valid": True}
+    client.post("/api/logout")
+    assert client.get("/api/session").json() == {"valid": False}
