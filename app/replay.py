@@ -1,7 +1,8 @@
 """The online demo: play the recorded video when a person opens the dashboard, then switch it off.
 
 So a sleeping server that wakes up, or a visit by a search engine, never sends an alert. When the
-video ends, the alarm is acknowledged by "demo" and the incident is closed, so nobody gets reminders.
+video ends, the alarm is acknowledged by "demo", the incident is closed, so nobody gets reminders, and the agent writes
+its report.
 Not used with real cameras: there only a person may acknowledge.
 """
 
@@ -9,8 +10,10 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 from app.camera import Health
+from app.engine import EngineEvent, EventKind, Level
 
 log = logging.getLogger(__name__)
 
@@ -48,5 +51,8 @@ class Replay:
                 return
             status = monitor.status(self._camera_id)
             if status.health == Health.OFFLINE and status.health_reason == "video ended":
+                camera = next(c for c in self._service.state()["cameras"] if c["id"] == self._camera_id)
                 self._service.acknowledge(self._camera_id, by="demo")
                 self._service.update_camera(self._camera_id, {"enabled": False})
+                ended = EngineEvent(EventKind.CLOSED, time.monotonic(), Level.NORMAL, status.level, "video ended")
+                self._service.agent.on_event(ended, camera, camera["event_id"])

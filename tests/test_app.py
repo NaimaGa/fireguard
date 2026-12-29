@@ -534,7 +534,7 @@ def test_demo_video_plays_for_a_visitor_and_then_switches_itself_off(client):
     replay._finish_if_ended()
     assert service.monitor.watches(camera)            # still playing
     real = service.monitor.status
-    service.monitor.status = lambda i: SimpleNamespace(health=Health.OFFLINE, health_reason="video ended")
+    service.monitor.status = lambda i: SimpleNamespace(**{f: getattr(real(i), f) for f in real(i).__dataclass_fields__} | {"health": Health.OFFLINE, "health_reason": "video ended", "label": "CAMERA OFFLINE"})
     replay._finish_if_ended()
     service.monitor.status = real
     event = service.db.events()[0]

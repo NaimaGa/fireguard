@@ -2,7 +2,8 @@
 # A server on the internet has no camera. Real cameras need FireGuard on a computer at the site.
 FROM python:3.12-slim-bookworm
 WORKDIR /srv
-ENV PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 OMP_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1 FIREGUARD_DETECTOR=light FIREGUARD_DEMO_REPLAY=1
+# The clock in messages: East Africa, 3 hours before UTC in the POSIX way of writing.
+ENV TZ=EAT-3 PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 OMP_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1 FIREGUARD_DETECTOR=light FIREGUARD_DEMO_REPLAY=1
 
 COPY deploy/requirements.txt deploy/requirements.txt
 RUN pip install --no-cache-dir -r deploy/requirements.txt

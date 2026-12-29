@@ -591,3 +591,22 @@ def test_nobody_is_messaged_before_there_is_a_warning(client, telegram):
     tool(client, "raise_level", {"event_id": event, "level": "WARNING", "reason": "smoke"})
     assert wait_for(lambda: telegram.words(NAIMA))
     assert tool(client, "send_update", {"event_id": event, "message": "Qiiq ayaa muuqda."})
+
+
+def test_the_demo_ends_with_a_report(client):
+    from app.camera import Health
+    from app.replay import Replay
+
+    def plan(situation, step, results):
+        if situation["woken_because"][-1]["what"] != "ended":
+            return say("ok")
+        return [use(("write_report", {"event_id": situation["incident"]["event_id"], "summary": "Olol ayaa la arkay."})), say("ok")][min(step, 1)]
+
+    client.site.llm.plan = plan
+    service, camera = client.site.service, burn(client, "ALARM")
+    event, real = state(client)["event_id"], service.monitor.status
+    service.monitor.status = lambda i: SimpleNamespace(**{f: getattr(real(i), f) for f in real(i).__dataclass_fields__}
+                                                       | {"health": Health.OFFLINE, "health_reason": "video ended", "label": "CAMERA OFFLINE"})
+    Replay(service, camera)._finish_if_ended()
+    service.monitor.status = real
+    assert wait_for(lambda: (client.get(f"/api/events/{event}").json()["report"] or "").count("Olol ayaa la arkay.") == 1)

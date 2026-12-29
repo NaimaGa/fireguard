@@ -279,7 +279,7 @@ Use recorded video. **Do not light a fire.**
 | Agent with the real model (`claude-haiku-5-5`), first run, 4 scenarios | Good judgement, but it invented the phone number 999, once used an insulting Somali word, and once asked people to check during an ALARM. The first two are now blocked in code; the third is corrected in the prompt |
 | Second run after the corrections: smoke, steam, sunset | None of these mistakes. Growing smoke: ALARM and "leave now". Steam: asked whether someone was cooking. Sunset: said that it was the sun and that it was not sure; the engine still gave a WARNING, as designed |
 | Tokens of the second run | 187,123 sent, 10,868 received |
-| Automatic tests | 234 passed (30 December 2026) |
+| Automatic tests | 235 passed (30 December 2026) |
 
 3.0 s is the shortest possible time: the engine first needs a full 3 s of frames.
 
